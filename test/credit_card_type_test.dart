@@ -21,6 +21,7 @@ void main() {
     final List<CreditCardType> types = detectCCType(sanitizedNumber);
     if (types.contains(CreditCardType.visa())) return 'VISA';
     if (types.contains(CreditCardType.mastercard())) return 'MASTER';
+    if (types.contains(CreditCardType.amex())) return 'AMEX';
     return '';
   }
 
@@ -87,9 +88,26 @@ void main() {
       }
     });
 
+    test('أمريكان إكسبريس: 34 و37 وحدهما', () {
+      final CreditCardType amex = CreditCardType.amex();
+      expect(identical(CreditCardType.amex(), amex), isTrue);
+      expect(amex.type, 'american_express');
+      for (final String n in <String>[
+        '378282246310005',
+        '371449635398431',
+        '376253059827197',
+        '340000000000009',
+      ]) {
+        expect(detectCCType(n), <CreditCardType>[amex], reason: n);
+        expect(brandOf(n), 'AMEX', reason: n);
+      }
+      for (final String n in <String>['35000000', '36000000', '38000000']) {
+        expect(detectCCType(n), isEmpty, reason: n);
+      }
+    });
+
     test('العلامات الأخرى ← قائمةٌ فارغة، فتُرجع التطبيقات «»', () {
       for (final String n in <String>[
-        '378282246310005', // American Express
         '6011111111111117', // Discover
         '3530111333300000', // JCB
         '3056930009020004', // Diners Club
@@ -123,9 +141,14 @@ void main() {
         final bool isVisa = prefix.startsWith('4');
         final bool isMastercard =
             (two >= 51 && two <= 55) || (i >= 2221 && i <= 2720);
+        final bool isAmex = two == 34 || two == 37;
         expect(
           detectCCType(prefix),
-          <CreditCardType>[if (isVisa) visa, if (isMastercard) mastercard],
+          <CreditCardType>[
+            if (isVisa) visa,
+            if (isMastercard) mastercard,
+            if (isAmex) CreditCardType.amex(),
+          ],
           reason: prefix,
         );
       }
@@ -196,7 +219,8 @@ void main() {
       expect(brandOf('2223 0031'), 'MASTER');
       expect(brandOf('222099'), '');
       expect(brandOf('272100'), '');
-      expect(brandOf('378282'), '');
+      expect(brandOf('378282'), 'AMEX');
+      expect(brandOf('3782 8224'), 'AMEX');
     });
   });
 }

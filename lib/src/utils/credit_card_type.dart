@@ -1,10 +1,12 @@
-/// علامة البطاقة — فيزا أو ماستركارد — من بادئة رقمها. **لا يرمي أبداً.**
+/// علامة البطاقة — فيزا أو ماستركارد أو أمريكان إكسبريس — من بادئة رقمها.
+/// **لا يرمي أبداً.**
 ///
 /// بديلٌ محلّيّ لحزمة `credit_card_type_detector` 3.0.0: قيدُها
 /// `sdk: '>=2.12.0 <3.0.0'` يستثني Dart 3 على الورق فلا تعمل إلّا بتسامح
 /// `pub` مع الحزم القديمة، وآخرُ إصدارٍ لها في 2023-03-28.
 ///
-/// **يقتصر على فيزا وماستركارد عمداً:** هما وحدهما ما تستعمله التطبيقات، في
+/// **يقتصر على فيزا وماستركارد وأمريكان إكسبريس عمداً:** هي وحدها ما تستعمله
+/// التطبيقات، في
 /// `payment_helper.dart` بعد أن تفحص «مدى» بخدمتها الخاصّة. وكثيرٌ من بادئات
 /// مدى يقع داخل مدى فيزا وماستركارد، فلا بدّ أن يسبق فحصُها هذا الكشف:
 ///
@@ -14,6 +16,7 @@
 /// final List<CreditCardType> types = detectCCType(sanitizedNumber);
 /// if (types.contains(CreditCardType.visa())) return 'VISA';
 /// if (types.contains(CreditCardType.mastercard())) return 'MASTER';
+/// if (types.contains(CreditCardType.amex())) return 'AMEX';
 /// ```
 ///
 /// **والأسماء والتواقيع المستعمَلة مطابقةٌ للحزمة** — [detectCCType] بنوع
@@ -22,9 +25,9 @@
 /// وكانت تكتبه ستّة أجزاء)، وحكمُه على البادئة القصيرة حكمُها: «23» ماستركارد،
 /// و«22» لم تُحسم بعد.
 ///
-/// وسقط ما لم يُستعمل: العلامات التسع الأخرى في مجموعتها الافتراضية (Amex
-/// وDiscover وDiners وJCB وUnionPay وMaestro وElo وHiper وHipercard — وMir لم
-/// تكن فيها أصلاً)، وسجلُّ العلامات القابل للتعديل (`addCardType` وأخواتها)،
+/// وسقط ما لم يُستعمل: العلامات الثماني الأخرى في مجموعتها الافتراضية (Discover
+/// وDiners وJCB وUnionPay وMaestro وElo وHiper وHipercard — وMir لم تكن فيها
+/// أصلاً؛ وعادت Amex حين قبلتها التطبيقات على نتورك، 2026-11-30)، وسجلُّ العلامات القابل للتعديل (`addCardType` وأخواتها)،
 /// و`prettyType` و`lengths` و`patterns` و`securityCode`، و`SecurityCode`
 /// و`CardCollection` و`Pattern` — وهذا الأخير كان يحجب `Pattern` من `dart:core`
 /// في كلّ ملفٍّ يستورد البرميل.
@@ -53,7 +56,7 @@ List<CreditCardType> detectCCType(String ccNumStr) {
 }
 
 /// علامة بطاقةٍ يعرفها [detectCCType]: [CreditCardType.visa] أو
-/// [CreditCardType.mastercard].
+/// [CreditCardType.mastercard] أو [CreditCardType.amex].
 ///
 /// لا مُنشئ عامّاً سواهما: العلامة لا تُصنع من خارج المكتبة، فلا يُكتب نوعٌ
 /// لا يعرف الكشفُ مداه.
@@ -68,6 +71,7 @@ final class CreditCardType {
 
   static const CreditCardType _visa = CreditCardType._('visa');
   static const CreditCardType _mastercard = CreditCardType._('mastercard');
+  static const CreditCardType _amex = CreditCardType._('american_express');
 
   /// فيزا: كلُّ رقمٍ يبدأ بـ4.
   factory CreditCardType.visa() => _visa;
@@ -75,7 +79,12 @@ final class CreditCardType {
   /// ماستركارد: يبدأ بـ51–55 أو بـ2221–2720.
   factory CreditCardType.mastercard() => _mastercard;
 
-  /// المعرّف الآليّ بقيمة الحزمة نفسها: `visa` أو `mastercard`.
+  /// أمريكان إكسبريس: يبدأ بـ34 أو 37 (15 خانة، ورمزها أربع خانات). الاسم
+  /// والمعرّف كما في الحزمة الأصلية (`amex`، `american_express`).
+  factory CreditCardType.amex() => _amex;
+
+  /// المعرّف الآليّ بقيمة الحزمة نفسها: `visa` أو `mastercard` أو
+  /// `american_express`.
   final String type;
 
   /// بالقيمة على [type] وحده، فلا تتوقّف صحّةُ
@@ -98,7 +107,8 @@ typedef _PrefixRange = ({String from, String to});
 
 typedef _Brand = ({CreditCardType type, List<_PrefixRange> ranges});
 
-/// المديان لا يتقاطعان (4 وحدها لفيزا)، فلا يُطابق رقمٌ علامتين.
+/// المديات لا تتقاطع (4 وحدها لفيزا، و34 و37 لأمريكان إكسبريس)، فلا يُطابق
+/// رقمٌ علامتين.
 const List<_Brand> _brands = <_Brand>[
   (
     type: CreditCardType._visa,
@@ -109,6 +119,13 @@ const List<_Brand> _brands = <_Brand>[
     ranges: <_PrefixRange>[
       (from: '51', to: '55'),
       (from: '2221', to: '2720'),
+    ],
+  ),
+  (
+    type: CreditCardType._amex,
+    ranges: <_PrefixRange>[
+      (from: '34', to: '34'),
+      (from: '37', to: '37'),
     ],
   ),
 ];
