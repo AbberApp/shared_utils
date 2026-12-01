@@ -24,6 +24,7 @@ void main() {
     if (types.contains(CreditCardType.americanExpress())) return 'AMEX';
     if (types.contains(CreditCardType.dinersClub())) return 'DINERS';
     if (types.contains(CreditCardType.discover())) return 'DISCOVER';
+    if (types.contains(CreditCardType.jcb())) return 'JCB';
     return '';
   }
 
@@ -183,9 +184,61 @@ void main() {
       }
     });
 
+    test('جي سي بي: المديات الستّة بطرفيها، من 16 إلى 19 خانة', () {
+      final CreditCardType jcb = CreditCardType.jcb();
+      expect(identical(CreditCardType.jcb(), jcb), isTrue);
+      expect(jcb.type, 'jcb');
+      expect(jcb.toString(), 'CreditCardType.jcb()');
+      for (final String n in <String>[
+        '3528249999991755', // نتورك: بطاقة الاختبار (16 خانة)
+        '3530111333300000',
+        '3088000000000000',
+        '3094999999999999',
+        '3096000000000000',
+        '3102999999999999',
+        '3112000000000000',
+        '3120999999999999',
+        '3158000000000000',
+        '3159999999999999',
+        '3337000000000000',
+        '3349999999999999',
+        '3528000000000000',
+        '3589999999999999', // آخر مدى الجدول الرسمي
+        '35280000000000000', // 17 خانة
+        '308800000000000000', // 18 خانة
+        '3589000000000000001', // 19 خانة
+      ]) {
+        expect(detectCCType(n), <CreditCardType>[jcb], reason: n);
+        expect(brandOf(n), 'JCB', reason: n);
+      }
+    });
+
+    test('جيران مديات جي سي بي ومدياها القديمان ليست جي سي بي', () {
+      for (final String n in <String>[
+        '3087999999999999',
+        '3103000000000000',
+        '3111999999999999',
+        '3121000000000000',
+        '3157999999999999',
+        '3160000000000000',
+        '3336999999999999',
+        '3350000000000000',
+        '3527999999999999',
+        '3590000000000000',
+        '213100000000000', // 2131: في الحزمة الأصلية (15 خانة)، لا في الجدول الرسمي
+        '180000000000000', // 1800: كذلك
+      ]) {
+        expect(detectCCType(n), isEmpty, reason: n);
+        expect(brandOf(n), '', reason: n);
+      }
+      // 3095 بين المديين الأوّلين لداينرز.
+      expect(detectCCType('3095000000000000'), <CreditCardType>[
+        CreditCardType.dinersClub(),
+      ]);
+    });
+
     test('العلامات الأخرى ← قائمةٌ فارغة، فتُرجع التطبيقات «»', () {
       for (final String n in <String>[
-        '3530111333300000', // JCB
         '6200000000000005', // UnionPay
       ]) {
         expect(detectCCType(n), isEmpty, reason: n);
@@ -225,6 +278,13 @@ void main() {
             two == 38 ||
             two == 39;
         final bool isDiscover = i == 6011 || (three >= 644 && three <= 658);
+        final bool isJcb =
+            (i >= 3088 && i <= 3094) ||
+            (i >= 3096 && i <= 3102) ||
+            (i >= 3112 && i <= 3120) ||
+            (i >= 3158 && i <= 3159) ||
+            (i >= 3337 && i <= 3349) ||
+            (i >= 3528 && i <= 3589);
         expect(
           detectCCType(prefix),
           <CreditCardType>[
@@ -233,6 +293,7 @@ void main() {
             if (isAmex) CreditCardType.americanExpress(),
             if (isDiners) CreditCardType.dinersClub(),
             if (isDiscover) CreditCardType.discover(),
+            if (isJcb) CreditCardType.jcb(),
           ],
           reason: prefix,
         );
@@ -266,6 +327,20 @@ void main() {
       expect(detectCCType('64'), isEmpty);
       expect(detectCCType('65'), isEmpty);
       expect(detectCCType('659'), isEmpty);
+      // جي سي بي: «3528» و«353» و«358» و«3088» و«334» و«3158» تحسمها، و«35» لا
+      // (3500–3527 ليست جي سي بي)، ولا «352» ولا «359» ولا «31» ولا «333» ولا «315».
+      expect(detectCCType('3528'), <CreditCardType>[CreditCardType.jcb()]);
+      expect(detectCCType('353'), <CreditCardType>[CreditCardType.jcb()]);
+      expect(detectCCType('358'), <CreditCardType>[CreditCardType.jcb()]);
+      expect(detectCCType('3088'), <CreditCardType>[CreditCardType.jcb()]);
+      expect(detectCCType('334'), <CreditCardType>[CreditCardType.jcb()]);
+      expect(detectCCType('3158'), <CreditCardType>[CreditCardType.jcb()]);
+      expect(detectCCType('35'), isEmpty);
+      expect(detectCCType('352'), isEmpty);
+      expect(detectCCType('359'), isEmpty);
+      expect(detectCCType('31'), isEmpty);
+      expect(detectCCType('333'), isEmpty);
+      expect(detectCCType('315'), isEmpty);
     });
   });
 
@@ -326,7 +401,12 @@ void main() {
       expect(brandOf('300006'), 'DINERS');
       expect(brandOf('3674 4639'), 'DINERS');
       expect(brandOf('3095 0000'), 'DINERS');
-      expect(brandOf('3088 0000'), '');
+      expect(brandOf('3088 0000'), 'JCB');
+      expect(brandOf('352824'), 'JCB');
+      expect(brandOf('3528 2499'), 'JCB');
+      expect(brandOf('3349 9999'), 'JCB');
+      expect(brandOf('3527 9999'), '');
+      expect(brandOf('3590 0000'), '');
       expect(brandOf('601143'), 'DISCOVER');
       expect(brandOf('6011 4316'), 'DISCOVER');
       expect(brandOf('6445 6445'), 'DISCOVER');
