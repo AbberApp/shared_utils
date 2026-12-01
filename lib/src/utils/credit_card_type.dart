@@ -1,12 +1,12 @@
-/// علامة البطاقة — فيزا أو ماستركارد أو أمريكان إكسبريس — من بادئة رقمها.
+/// علامة البطاقة — فيزا أو ماستركارد أو أمريكان إكسبريس أو داينرز كلوب — من بادئة رقمها.
 /// **لا يرمي أبداً.**
 ///
 /// بديلٌ محلّيّ لحزمة `credit_card_type_detector` 3.0.0: قيدُها
 /// `sdk: '>=2.12.0 <3.0.0'` يستثني Dart 3 على الورق فلا تعمل إلّا بتسامح
 /// `pub` مع الحزم القديمة، وآخرُ إصدارٍ لها في 2023-03-28.
 ///
-/// **يقتصر على فيزا وماستركارد وأمريكان إكسبريس عمداً:** هي وحدها ما تستعمله
-/// التطبيقات، في
+/// **يقتصر على فيزا وماستركارد وأمريكان إكسبريس وداينرز كلوب عمداً:** هي وحدها
+/// ما تستعمله التطبيقات، في
 /// `payment_helper.dart` بعد أن تفحص «مدى» بخدمتها الخاصّة. وكثيرٌ من بادئات
 /// مدى يقع داخل مدى فيزا وماستركارد، فلا بدّ أن يسبق فحصُها هذا الكشف:
 ///
@@ -16,18 +16,21 @@
 /// final List<CreditCardType> types = detectCCType(sanitizedNumber);
 /// if (types.contains(CreditCardType.visa())) return 'VISA';
 /// if (types.contains(CreditCardType.mastercard())) return 'MASTER';
-/// if (types.contains(CreditCardType.amex())) return 'AMEX';
+/// if (types.contains(CreditCardType.americanExpress())) return 'AMEX';
+/// if (types.contains(CreditCardType.dinersClub())) return 'DINERS';
 /// ```
 ///
 /// **والأسماء والتواقيع المستعمَلة مطابقةٌ للحزمة** — [detectCCType] بنوع
-/// إرجاعها، و[CreditCardType.visa] و[CreditCardType.mastercard] — فلا يُمسّ
+/// إرجاعها، و[CreditCardType.visa] و[CreditCardType.mastercard]
+/// و[CreditCardType.americanExpress] و[CreditCardType.dinersClub] — فلا يُمسّ
 /// سطرٌ في التطبيقات. ومدى ماستركارد هو مدى الحزمة نفسه (51–55 و2221–2720،
 /// وكانت تكتبه ستّة أجزاء)، وحكمُه على البادئة القصيرة حكمُها: «23» ماستركارد،
 /// و«22» لم تُحسم بعد.
 ///
 /// وسقط ما لم يُستعمل: العلامات الثماني الأخرى في مجموعتها الافتراضية (Discover
 /// وDiners وJCB وUnionPay وMaestro وElo وHiper وHipercard — وMir لم تكن فيها
-/// أصلاً؛ وعادت Amex حين قبلتها التطبيقات على نتورك، 2026-11-30)، وسجلُّ العلامات القابل للتعديل (`addCardType` وأخواتها)،
+/// أصلاً؛ وعادت Amex حين قبلتها التطبيقات على نتورك، 2026-11-30، ثمّ Diners
+/// في 2026-12-01)، وسجلُّ العلامات القابل للتعديل (`addCardType` وأخواتها)،
 /// و`prettyType` و`lengths` و`patterns` و`securityCode`، و`SecurityCode`
 /// و`CardCollection` و`Pattern` — وهذا الأخير كان يحجب `Pattern` من `dart:core`
 /// في كلّ ملفٍّ يستورد البرميل.
@@ -56,22 +59,26 @@ List<CreditCardType> detectCCType(String ccNumStr) {
 }
 
 /// علامة بطاقةٍ يعرفها [detectCCType]: [CreditCardType.visa] أو
-/// [CreditCardType.mastercard] أو [CreditCardType.amex].
+/// [CreditCardType.mastercard] أو [CreditCardType.americanExpress] أو
+/// [CreditCardType.dinersClub].
 ///
-/// لا مُنشئ عامّاً سواهما: العلامة لا تُصنع من خارج المكتبة، فلا يُكتب نوعٌ
+/// لا مُنشئ عامّاً سواها: العلامة لا تُصنع من خارج المكتبة، فلا يُكتب نوعٌ
 /// لا يعرف الكشفُ مداه.
 ///
-/// **والمُنشئان العامّان غير `const` — كما كانا في الحزمة — عمداً.** التطبيقات
+/// **والمُنشئات العامّة غير `const` — كما كانت في الحزمة — عمداً.** التطبيقات
 /// تفعّل `prefer_const_constructors` وتكتب `CreditCardType.visa()` بلا `const`،
-/// فلو صارا `const` لظهرت لكلٍّ منها ملاحظتان جديدتان دون أن يتغيّر فيها سطر.
-/// فهما `factory`، والإنشاء الثابت داخليّ: كلُّ استدعاءٍ يعيد النسخةَ الثابتة
+/// فلو صارت `const` لظهرت لكلٍّ منها ملاحظاتٌ جديدة دون أن يتغيّر فيها سطر.
+/// فهي `factory`، والإنشاء الثابت داخليّ: كلُّ استدعاءٍ يعيد النسخةَ الثابتة
 /// نفسها.
 final class CreditCardType {
   const CreditCardType._(this.type);
 
   static const CreditCardType _visa = CreditCardType._('visa');
   static const CreditCardType _mastercard = CreditCardType._('mastercard');
-  static const CreditCardType _amex = CreditCardType._('american_express');
+  static const CreditCardType _americanExpress = CreditCardType._(
+    'american_express',
+  );
+  static const CreditCardType _dinersClub = CreditCardType._('diners_club');
 
   /// فيزا: كلُّ رقمٍ يبدأ بـ4.
   factory CreditCardType.visa() => _visa;
@@ -80,11 +87,17 @@ final class CreditCardType {
   factory CreditCardType.mastercard() => _mastercard;
 
   /// أمريكان إكسبريس: يبدأ بـ34 أو 37 (15 خانة، ورمزها أربع خانات). الاسم
-  /// والمعرّف كما في الحزمة الأصلية (`amex`، `american_express`).
-  factory CreditCardType.amex() => _amex;
+  /// والمعرّف كما في الحزمة الأصلية (`americanExpress`، `american_express`).
+  /// وكان في 4.8.2 `amex()` خطأً، فلا اسم بها في الحزمة.
+  factory CreditCardType.americanExpress() => _americanExpress;
+
+  /// داينرز كلوب: يبدأ بـ300–305 أو 3095 أو 36 أو 38–39 (من 14 إلى 19 خانة،
+  /// ورمزها ثلاث). مديات الحزمة الأصلية ومعها 3095 من جدول Discover الرسمي
+  /// (2026). الاسم والمعرّف كما في الحزمة (`dinersClub`، `diners_club`).
+  factory CreditCardType.dinersClub() => _dinersClub;
 
   /// المعرّف الآليّ بقيمة الحزمة نفسها: `visa` أو `mastercard` أو
-  /// `american_express`.
+  /// `american_express` أو `diners_club`.
   final String type;
 
   /// بالقيمة على [type] وحده، فلا تتوقّف صحّةُ
@@ -107,8 +120,9 @@ typedef _PrefixRange = ({String from, String to});
 
 typedef _Brand = ({CreditCardType type, List<_PrefixRange> ranges});
 
-/// المديات لا تتقاطع (4 وحدها لفيزا، و34 و37 لأمريكان إكسبريس)، فلا يُطابق
-/// رقمٌ علامتين.
+/// المديات لا تتقاطع (4 وحدها لفيزا، و34 و37 لأمريكان إكسبريس، و300–305 و3095
+/// و36 و38–39 لداينرز)، فلا يُطابق رقمٌ علامتين. وجيران داينرز من JCB
+/// (3088–3094 و3096–3102) خارجها.
 const List<_Brand> _brands = <_Brand>[
   (
     type: CreditCardType._visa,
@@ -122,10 +136,19 @@ const List<_Brand> _brands = <_Brand>[
     ],
   ),
   (
-    type: CreditCardType._amex,
+    type: CreditCardType._americanExpress,
     ranges: <_PrefixRange>[
       (from: '34', to: '34'),
       (from: '37', to: '37'),
+    ],
+  ),
+  (
+    type: CreditCardType._dinersClub,
+    ranges: <_PrefixRange>[
+      (from: '300', to: '305'),
+      (from: '3095', to: '3095'),
+      (from: '36', to: '36'),
+      (from: '38', to: '39'),
     ],
   ),
 ];

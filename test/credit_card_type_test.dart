@@ -21,7 +21,8 @@ void main() {
     final List<CreditCardType> types = detectCCType(sanitizedNumber);
     if (types.contains(CreditCardType.visa())) return 'VISA';
     if (types.contains(CreditCardType.mastercard())) return 'MASTER';
-    if (types.contains(CreditCardType.amex())) return 'AMEX';
+    if (types.contains(CreditCardType.americanExpress())) return 'AMEX';
+    if (types.contains(CreditCardType.dinersClub())) return 'DINERS';
     return '';
   }
 
@@ -89,8 +90,8 @@ void main() {
     });
 
     test('أمريكان إكسبريس: 34 و37 وحدهما', () {
-      final CreditCardType amex = CreditCardType.amex();
-      expect(identical(CreditCardType.amex(), amex), isTrue);
+      final CreditCardType amex = CreditCardType.americanExpress();
+      expect(identical(CreditCardType.americanExpress(), amex), isTrue);
       expect(amex.type, 'american_express');
       for (final String n in <String>[
         '378282246310005',
@@ -101,8 +102,48 @@ void main() {
         expect(detectCCType(n), <CreditCardType>[amex], reason: n);
         expect(brandOf(n), 'AMEX', reason: n);
       }
-      for (final String n in <String>['35000000', '36000000', '38000000']) {
-        expect(detectCCType(n), isEmpty, reason: n);
+      for (final String n in <String>['35000000', '33000000', '37000000']) {
+        expect(detectCCType(n), isNot(contains(CreditCardType.dinersClub())), reason: n);
+      }
+      expect(detectCCType('35000000'), isEmpty);
+    });
+
+    test('داينرز كلوب: 300–305 و3095 و36 و38–39', () {
+      final CreditCardType diners = CreditCardType.dinersClub();
+      expect(identical(CreditCardType.dinersClub(), diners), isTrue);
+      expect(diners.type, 'diners_club');
+      expect(diners.toString(), 'CreditCardType.diners_club()');
+      for (final String n in <String>[
+        '30000633943679', // نتورك: بطاقة الاختبار مع 3DS (14 خانة)
+        '36744639013680', // نتورك: بلا 3DS (14 خانة)
+        '3056930009020004', // 16 خانة
+        '36227206271667',
+        '30500000000000002', // 305 بـ17 خانة
+        '3095000000000000',
+        '3800000000000006',
+        '3999999999999999994', // 19 خانة
+      ]) {
+        expect(detectCCType(n), <CreditCardType>[diners], reason: n);
+        expect(brandOf(n), 'DINERS', reason: n);
+      }
+    });
+
+    test('جيران داينرز من JCB وأطراف مدياتها ليست داينرز', () {
+      for (final String n in <String>[
+        '3060000000000000', // 306: خارج 300–305
+        '3088000000000000', // JCB
+        '3094000000000000', // JCB
+        '3096000000000000', // JCB
+        '3102000000000000', // JCB
+        '3700000000000000', // أمريكان إكسبريس
+        '3500000000000000',
+      ]) {
+        expect(
+          detectCCType(n),
+          isNot(contains(CreditCardType.dinersClub())),
+          reason: n,
+        );
+        expect(brandOf(n), isNot('DINERS'), reason: n);
       }
     });
 
@@ -110,7 +151,6 @@ void main() {
       for (final String n in <String>[
         '6011111111111117', // Discover
         '3530111333300000', // JCB
-        '3056930009020004', // Diners Club
         '6200000000000005', // UnionPay
       ]) {
         expect(detectCCType(n), isEmpty, reason: n);
@@ -142,12 +182,20 @@ void main() {
         final bool isMastercard =
             (two >= 51 && two <= 55) || (i >= 2221 && i <= 2720);
         final bool isAmex = two == 34 || two == 37;
+        final int three = i ~/ 10;
+        final bool isDiners =
+            (three >= 300 && three <= 305) ||
+            i == 3095 ||
+            two == 36 ||
+            two == 38 ||
+            two == 39;
         expect(
           detectCCType(prefix),
           <CreditCardType>[
             if (isVisa) visa,
             if (isMastercard) mastercard,
-            if (isAmex) CreditCardType.amex(),
+            if (isAmex) CreditCardType.americanExpress(),
+            if (isDiners) CreditCardType.dinersClub(),
           ],
           reason: prefix,
         );
@@ -164,6 +212,12 @@ void main() {
       expect(detectCCType('222'), isEmpty);
       expect(detectCCType('27'), isEmpty); // 2721 خارجه
       expect(detectCCType('272'), isEmpty);
+      // داينرز: «36» تحسمها، و«30» و«309» لا (306–309 خارج 300–305، و3090 خارج 3095).
+      expect(detectCCType('36'), <CreditCardType>[CreditCardType.dinersClub()]);
+      expect(detectCCType('305'), <CreditCardType>[CreditCardType.dinersClub()]);
+      expect(detectCCType('3'), isEmpty);
+      expect(detectCCType('30'), isEmpty);
+      expect(detectCCType('309'), isEmpty);
     });
   });
 
@@ -221,6 +275,10 @@ void main() {
       expect(brandOf('272100'), '');
       expect(brandOf('378282'), 'AMEX');
       expect(brandOf('3782 8224'), 'AMEX');
+      expect(brandOf('300006'), 'DINERS');
+      expect(brandOf('3674 4639'), 'DINERS');
+      expect(brandOf('3095 0000'), 'DINERS');
+      expect(brandOf('3088 0000'), '');
     });
   });
 }
