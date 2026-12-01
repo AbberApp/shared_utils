@@ -1,11 +1,12 @@
-/// علامة البطاقة — فيزا أو ماستركارد أو أمريكان إكسبريس أو داينرز كلوب — من بادئة رقمها.
+/// علامة البطاقة — فيزا أو ماستركارد أو أمريكان إكسبريس أو داينرز كلوب أو
+/// ديسكفر — من بادئة رقمها.
 /// **لا يرمي أبداً.**
 ///
 /// بديلٌ محلّيّ لحزمة `credit_card_type_detector` 3.0.0: قيدُها
 /// `sdk: '>=2.12.0 <3.0.0'` يستثني Dart 3 على الورق فلا تعمل إلّا بتسامح
 /// `pub` مع الحزم القديمة، وآخرُ إصدارٍ لها في 2023-03-28.
 ///
-/// **يقتصر على فيزا وماستركارد وأمريكان إكسبريس وداينرز كلوب عمداً:** هي وحدها
+/// **يقتصر على فيزا وماستركارد وأمريكان إكسبريس وداينرز كلوب وديسكفر عمداً:** هي وحدها
 /// ما تستعمله التطبيقات، في
 /// `payment_helper.dart` بعد أن تفحص «مدى» بخدمتها الخاصّة. وكثيرٌ من بادئات
 /// مدى يقع داخل مدى فيزا وماستركارد، فلا بدّ أن يسبق فحصُها هذا الكشف:
@@ -18,11 +19,13 @@
 /// if (types.contains(CreditCardType.mastercard())) return 'MASTER';
 /// if (types.contains(CreditCardType.americanExpress())) return 'AMEX';
 /// if (types.contains(CreditCardType.dinersClub())) return 'DINERS';
+/// if (types.contains(CreditCardType.discover())) return 'DISCOVER';
 /// ```
 ///
 /// **والأسماء والتواقيع المستعمَلة مطابقةٌ للحزمة** — [detectCCType] بنوع
 /// إرجاعها، و[CreditCardType.visa] و[CreditCardType.mastercard]
-/// و[CreditCardType.americanExpress] و[CreditCardType.dinersClub] — فلا يُمسّ
+/// و[CreditCardType.americanExpress] و[CreditCardType.dinersClub]
+/// و[CreditCardType.discover] — فلا يُمسّ
 /// سطرٌ في التطبيقات. ومدى ماستركارد هو مدى الحزمة نفسه (51–55 و2221–2720،
 /// وكانت تكتبه ستّة أجزاء)، وحكمُه على البادئة القصيرة حكمُها: «23» ماستركارد،
 /// و«22» لم تُحسم بعد.
@@ -30,7 +33,7 @@
 /// وسقط ما لم يُستعمل: العلامات الثماني الأخرى في مجموعتها الافتراضية (Discover
 /// وDiners وJCB وUnionPay وMaestro وElo وHiper وHipercard — وMir لم تكن فيها
 /// أصلاً؛ وعادت Amex حين قبلتها التطبيقات على نتورك، 2026-11-30، ثمّ Diners
-/// في 2026-12-01)، وسجلُّ العلامات القابل للتعديل (`addCardType` وأخواتها)،
+/// وDiscover في 2026-12-01)، وسجلُّ العلامات القابل للتعديل (`addCardType` وأخواتها)،
 /// و`prettyType` و`lengths` و`patterns` و`securityCode`، و`SecurityCode`
 /// و`CardCollection` و`Pattern` — وهذا الأخير كان يحجب `Pattern` من `dart:core`
 /// في كلّ ملفٍّ يستورد البرميل.
@@ -60,7 +63,7 @@ List<CreditCardType> detectCCType(String ccNumStr) {
 
 /// علامة بطاقةٍ يعرفها [detectCCType]: [CreditCardType.visa] أو
 /// [CreditCardType.mastercard] أو [CreditCardType.americanExpress] أو
-/// [CreditCardType.dinersClub].
+/// [CreditCardType.dinersClub] أو [CreditCardType.discover].
 ///
 /// لا مُنشئ عامّاً سواها: العلامة لا تُصنع من خارج المكتبة، فلا يُكتب نوعٌ
 /// لا يعرف الكشفُ مداه.
@@ -79,6 +82,7 @@ final class CreditCardType {
     'american_express',
   );
   static const CreditCardType _dinersClub = CreditCardType._('diners_club');
+  static const CreditCardType _discover = CreditCardType._('discover');
 
   /// فيزا: كلُّ رقمٍ يبدأ بـ4.
   factory CreditCardType.visa() => _visa;
@@ -96,8 +100,14 @@ final class CreditCardType {
   /// (2026). الاسم والمعرّف كما في الحزمة (`dinersClub`، `diners_club`).
   factory CreditCardType.dinersClub() => _dinersClub;
 
+  /// ديسكفر: يبدأ بـ6011 أو بـ644–658 (من 16 إلى 19 خانة، ورمزها ثلاث). المديات
+  /// من جدول Discover الرسمي (2026)، وهو ينتهي عند 6589: الحزمة الأصلية تعدّ
+  /// 65 كلّها (حتى 659) فلا تُتّبع هنا. الاسم والمعرّف كما في الحزمة
+  /// (`discover`، `discover`).
+  factory CreditCardType.discover() => _discover;
+
   /// المعرّف الآليّ بقيمة الحزمة نفسها: `visa` أو `mastercard` أو
-  /// `american_express` أو `diners_club`.
+  /// `american_express` أو `diners_club` أو `discover`.
   final String type;
 
   /// بالقيمة على [type] وحده، فلا تتوقّف صحّةُ
@@ -121,8 +131,8 @@ typedef _PrefixRange = ({String from, String to});
 typedef _Brand = ({CreditCardType type, List<_PrefixRange> ranges});
 
 /// المديات لا تتقاطع (4 وحدها لفيزا، و34 و37 لأمريكان إكسبريس، و300–305 و3095
-/// و36 و38–39 لداينرز)، فلا يُطابق رقمٌ علامتين. وجيران داينرز من JCB
-/// (3088–3094 و3096–3102) خارجها.
+/// و36 و38–39 لداينرز، و6011 و644–658 لديسكفر)، فلا يُطابق رقمٌ علامتين.
+/// وجيران داينرز من JCB (3088–3094 و3096–3102) خارجها، وكذلك UnionPay (62).
 const List<_Brand> _brands = <_Brand>[
   (
     type: CreditCardType._visa,
@@ -149,6 +159,13 @@ const List<_Brand> _brands = <_Brand>[
       (from: '3095', to: '3095'),
       (from: '36', to: '36'),
       (from: '38', to: '39'),
+    ],
+  ),
+  (
+    type: CreditCardType._discover,
+    ranges: <_PrefixRange>[
+      (from: '6011', to: '6011'),
+      (from: '644', to: '658'),
     ],
   ),
 ];

@@ -23,6 +23,7 @@ void main() {
     if (types.contains(CreditCardType.mastercard())) return 'MASTER';
     if (types.contains(CreditCardType.americanExpress())) return 'AMEX';
     if (types.contains(CreditCardType.dinersClub())) return 'DINERS';
+    if (types.contains(CreditCardType.discover())) return 'DISCOVER';
     return '';
   }
 
@@ -147,9 +148,43 @@ void main() {
       }
     });
 
+    test('ديسكفر: 6011 و644–658، من 16 إلى 19 خانة', () {
+      final CreditCardType discover = CreditCardType.discover();
+      expect(identical(CreditCardType.discover(), discover), isTrue);
+      expect(discover.type, 'discover');
+      expect(discover.toString(), 'CreditCardType.discover()');
+      for (final String n in <String>[
+        '6011431633657912', // نتورك: بطاقة الاختبار بلا 3DS (16 خانة)
+        '6011111111111117',
+        '6011000990139424',
+        '6445644564456445',
+        '6500000000000002',
+        '6589000000000006', // آخر مدى الجدول الرسمي
+        '65800000000000005', // 17 خانة
+        '6011000000000000001', // 19 خانة
+      ]) {
+        expect(detectCCType(n), <CreditCardType>[discover], reason: n);
+        expect(brandOf(n), 'DISCOVER', reason: n);
+      }
+    });
+
+    test('أطراف مديات ديسكفر وبطاقة نتورك 6018 ليست ديسكفر', () {
+      for (final String n in <String>[
+        '6018533132741635', // نتورك: بطاقة الاختبار مع 3DS، خارج المديات الرسمية
+        '6590000000000000', // 659: في الحزمة الأصلية، لا في الجدول الرسمي
+        '6599999999999999',
+        '6010999999999999',
+        '6012000000000000',
+        '6439999999999999',
+        '6200000000000005', // UnionPay
+      ]) {
+        expect(detectCCType(n), isEmpty, reason: n);
+        expect(brandOf(n), '', reason: n);
+      }
+    });
+
     test('العلامات الأخرى ← قائمةٌ فارغة، فتُرجع التطبيقات «»', () {
       for (final String n in <String>[
-        '6011111111111117', // Discover
         '3530111333300000', // JCB
         '6200000000000005', // UnionPay
       ]) {
@@ -189,6 +224,7 @@ void main() {
             two == 36 ||
             two == 38 ||
             two == 39;
+        final bool isDiscover = i == 6011 || (three >= 644 && three <= 658);
         expect(
           detectCCType(prefix),
           <CreditCardType>[
@@ -196,6 +232,7 @@ void main() {
             if (isMastercard) mastercard,
             if (isAmex) CreditCardType.americanExpress(),
             if (isDiners) CreditCardType.dinersClub(),
+            if (isDiscover) CreditCardType.discover(),
           ],
           reason: prefix,
         );
@@ -218,6 +255,17 @@ void main() {
       expect(detectCCType('3'), isEmpty);
       expect(detectCCType('30'), isEmpty);
       expect(detectCCType('309'), isEmpty);
+      // ديسكفر: «6011» و«645» و«658» تحسمها، و«6» و«60» و«601» و«64» و«65» لا
+      // (6010 خارج 6011، و640–643 خارج 644، و659 خارج 658).
+      expect(detectCCType('6011'), <CreditCardType>[CreditCardType.discover()]);
+      expect(detectCCType('645'), <CreditCardType>[CreditCardType.discover()]);
+      expect(detectCCType('658'), <CreditCardType>[CreditCardType.discover()]);
+      expect(detectCCType('6'), isEmpty);
+      expect(detectCCType('60'), isEmpty);
+      expect(detectCCType('601'), isEmpty);
+      expect(detectCCType('64'), isEmpty);
+      expect(detectCCType('65'), isEmpty);
+      expect(detectCCType('659'), isEmpty);
     });
   });
 
@@ -279,6 +327,11 @@ void main() {
       expect(brandOf('3674 4639'), 'DINERS');
       expect(brandOf('3095 0000'), 'DINERS');
       expect(brandOf('3088 0000'), '');
+      expect(brandOf('601143'), 'DISCOVER');
+      expect(brandOf('6011 4316'), 'DISCOVER');
+      expect(brandOf('6445 6445'), 'DISCOVER');
+      expect(brandOf('6018 5331'), '');
+      expect(brandOf('6590 0000'), '');
     });
   });
 }
