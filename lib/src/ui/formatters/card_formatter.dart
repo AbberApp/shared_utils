@@ -1,23 +1,81 @@
 import 'package:flutter/services.dart';
 
+import '../../utils/credit_card_type.dart';
 import 'number_formatter.dart';
 
-/// منسق لأرقام البطاقات الائتمانية (تجميع كل 4 أرقام)
+/// رقم البطاقة مجمَّعاً **بحسب نوعها** — الدالة الوحيدة للتجميع: يستعملها
+/// [CardNumberFormatter] في الحقل، وتستعملها معاينة البطاقة في التطبيقات.
+///
+/// * أمريكان إكسبريس: 4-6-5.
+/// * داينرز كلوب حتى 14 خانة: 4-6-4، وما زاد 4-4-4-4-3.
+/// * غيرهما، وما لم يُعرف نوعه (ومنه مدى): 4-4-4-4-3.
+///
+/// النوع من [detectCCType]، وكلُّ بادئاته تُحسم عند الخانة الرابعة، فلا يتغيّر
+/// التجميع بعدها بسبب النوع. وما زاد على طول النوع **لا يُقصّ** بل يُكمَل
+/// بمجموعاتٍ من أربع: القصّ الصامت يُخفي عن المستخدم أنّ رقمه خطأ.
+///
+/// [length] عدد الخانات المعروضة للمعاينة: الناقص منها يُملأ بـ[placeholder]
+/// والزائد يُترك. وبلا [length] تُعرض الخانات المكتوبة وحدها. و[cardNumber]
+/// يُقبل بأيّ فواصل وبالأرقام الهندية العربية، ولا يرمي أبداً.
+///
+/// ```dart
+/// formatCardNumber('378282246310005'); // 3782  822463  10005
+/// formatCardNumber('3782', length: 15, separator: ' '); // 3782 •••••• •••••
+/// ```
+String formatCardNumber(
+  String cardNumber, {
+  String separator = '  ',
+  int? length,
+  String placeholder = '•',
+}) {
+  final String digits = convertArabicToEnglishNumbers(
+    cardNumber,
+  ).replaceAll(_nonDigits, '');
+  final int total = length ?? digits.length;
+  final List<int> groups = _cardGroups(digits, total);
+
+  final StringBuffer buffer = StringBuffer();
+  int group = 0;
+  int groupEnd = groups.first;
+  for (int i = 0; i < total; i++) {
+    if (i == groupEnd) {
+      buffer.write(separator);
+      group++;
+      groupEnd += group < groups.length ? groups[group] : 4;
+    }
+    buffer.write(i < digits.length ? digits[i] : placeholder);
+  }
+  return buffer.toString();
+}
+
+/// أطوال المجموعات الأولى لرقمٍ من [total] خانة، وما بعدها أربعٌ أربع.
+List<int> _cardGroups(String digits, int total) {
+  final List<CreditCardType> types = detectCCType(digits);
+  if (types.contains(CreditCardType.americanExpress())) {
+    return const <int>[4, 6, 5];
+  }
+  if (types.contains(CreditCardType.dinersClub()) && total <= 14) {
+    return const <int>[4, 6, 4];
+  }
+  return const <int>[4];
+}
+
+final RegExp _nonDigits = RegExp(r'\D');
+
+/// منسّق لأرقام البطاقات، يجمّعها بحسب نوعها بـ[formatCardNumber] وبمسافتين
+/// فاصلاً.
 class CardNumberFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    // التحويل يحافظ على الطول (استبدال محرفٍ بمحرف)، فإزاحات المؤشّر
-    // في `newValue.text` تصلح كما هي على `text`.
-    final text = convertArabicToEnglishNumbers(newValue.text);
-
-    // الحارس الوحيد هو النصّ الفارغ. الحارس القديم (`baseOffset == 0`)
+    // الحارس الوحيد هو خلوّ النصّ من الأرقام. الحارس القديم (`baseOffset == 0`)
     // كان يُعيد `newValue` خاماً فيُهمل التحويل والتجميع معاً: يبقى
     // رقمٌ هنديّ-عربيّ بلا تحويل ثم يسقط لاحقاً في تصفية `\D`، وتبقى
     // المسافات في غير مواضعها بعد الحذف من أوّل الحقل.
-    if (text.isEmpty) {
+    final String formatted = formatCardNumber(newValue.text);
+    if (formatted.isEmpty) {
       // قيمة جديدة لا `newValue`: تُولد بـ composing فارغ، فلا يبقى مدى
       // تأليفٍ يشير إلى نصٍّ لم يعد موجوداً.
       return const TextEditingValue(
@@ -26,15 +84,16 @@ class CardNumberFormatter extends TextInputFormatter {
       );
     }
 
-    final formatted = _formatCardNumber(text);
-
     // موضع المؤشّر يُحسب بعدد الأرقام التي تسبقه لا بطول النصّ المنسّق:
     // تثبيته عند النهاية كان يقذفه إلى آخر البطاقة بعد كلّ ضغطة، فيتعذّر
     // تصحيح خانةٍ في المنتصف (كلّ backspace يأكل آخر رقمٍ لا المقصود).
-    final baseOffset = newValue.selection.baseOffset;
-    final offset = baseOffset < 0
+    final int baseOffset = newValue.selection.baseOffset;
+    final int offset = baseOffset < 0
         ? formatted.length
-        : _offsetAfterDigits(formatted, _countDigits(text, baseOffset));
+        : _offsetAfterDigits(
+            formatted,
+            _countDigits(newValue.text, baseOffset),
+          );
 
     return TextEditingValue(
       text: formatted,
@@ -42,30 +101,12 @@ class CardNumberFormatter extends TextInputFormatter {
     );
   }
 
-  String _formatCardNumber(String input) {
-    final digitsOnly = input.replaceAll(RegExp(r'\D'), '');
-    final buffer = StringBuffer();
-
-    for (int i = 0; i < digitsOnly.length; i++) {
-      buffer.write(digitsOnly[i]);
-      final position = i + 1;
-      if (position % 4 == 0 && position != digitsOnly.length) {
-        buffer.write('  '); // مسافتين للفصل
-      }
-    }
-
-    return buffer.toString();
-  }
-
-  /// عدد الأرقام الواقعة قبل الإزاحة [end] في [text].
-  int _countDigits(String text, int end) {
-    final limit = end > text.length ? text.length : end;
-    int count = 0;
-    for (int i = 0; i < limit; i++) {
-      if (_isDigit(text.codeUnitAt(i))) count++;
-    }
-    return count;
-  }
+  /// عدد الأرقام الواقعة قبل الإزاحة [end] في النصّ **الخام** [text]. الجزء
+  /// يُحوَّل وحده لأنّ التحويل يحذف فواصل الآلاف: عدُّه على النصّ المحوَّل
+  /// بإزاحة النصّ الخام كان يقدّم المؤشّر خانةً لكلّ فاصلةٍ قبله.
+  int _countDigits(String text, int end) => convertArabicToEnglishNumbers(
+    text.substring(0, end > text.length ? text.length : end),
+  ).replaceAll(_nonDigits, '').length;
 
   /// الإزاحة في النصّ المنسّق مباشرةً بعد الرقم رقم [digitCount].
   /// نقف قبل فاصل المسافتين لا بعده، كي يحذف backspace رقماً لا مسافة.

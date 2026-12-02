@@ -466,6 +466,7 @@ void main() {
       expect(getFirstName, isA<Function>());
       expect(convertArabicToEnglishNumbers, isA<Function>());
       expect(convertArabicNumbers, isA<Function>());
+      expect(formatCardNumber, isA<Function>());
     });
   });
 

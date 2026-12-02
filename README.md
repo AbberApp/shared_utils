@@ -328,10 +328,15 @@ TextField(
 
 ```dart
 // 4111111111111111 → "4111  1111  1111  1111"
+// 378282246310005  → "3782  822463  10005"   (أمريكان إكسبريس)
+// 36227206271667   → "3622  720627  1667"    (داينرز حتى 14 خانة)
 TextField(
   inputFormatters: [CardNumberFormatter()],
-  maxLength: 22,
+  maxLength: 27, // أطول بطاقة: 19 خانة وأربعة فواصل
 )
+
+// التجميع نفسه للمعاينة: "3782 •••••• •••••"
+formatCardNumber('3782', length: 15, separator: ' ');
 ```
 
 ### CardExpiryFormatter
