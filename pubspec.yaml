@@ -1,7 +1,7 @@
 name: shared_utils
 description: "مكتبة أدوات مشتركة للمشاريع - تتضمن معالجة API، extensions، formatters، وأدوات مساعدة"
 
-version: 4.8.6
+version: 5.0.0
 
 homepage: https://github.com/AbberApp/shared_utils
 
@@ -22,20 +22,16 @@ dependencies:
 
   # Network
   audio_session: ^0.2.4
-  sentry_flutter: ^10.6.0
-  bloc: ^9.2.2
+  sentry_flutter: ^10.7.0
+  bloc: ^9.2.3
   # أحدث إصدار، وفرضٌ على كلّ التطبيقات: تُعلَن هنا وحدها وتُصدَّر من البرميل.
   equatable: ^3.0.0
   dio: ^5.11.1
-  # ^7.3.1 لا ^7.3.2: نسخة 7.3.2 ترفع nm إلى ^0.6.0 الذي يطلب dbus ^0.8.0.
-  # flutter_local_notifications صار يقبلها (23.0.0-dev، والتطبيقات كلّها عليه منذ
-  # 3.7.0)، لكنّ geolocator_linux 0.2.6 — أحدث إصدار، في «عزبة» — يثبّت dbus ^0.7.3،
-  # فرفعُ الحدّ يُفشل حلّ تبعياتها. و^7.3.1 لا يمنع 7.3.2 حيث يَسَع المُحلِّلَ.
-  connectivity_plus: ^7.3.1
+  connectivity_plus: ^7.3.2
   web_socket_channel: ^3.0.3
 
   # File & Image Pickers
-  file_picker: ^13.4.1
+  file_picker: ^13.5.0
   image_picker: ^1.2.4
   image_cropper: ^14.0.0
 
@@ -48,11 +44,9 @@ dependencies:
 
   # Utils
   intl: ^0.20.3
-  phone_numbers_parser: ^9.0.29
+  phone_numbers_parser: ^9.2.5
   url_launcher: ^6.3.3
   share_plus: ^13.3.1
-  # open_file لا open_filex: الأصل المُصان ويدعم SPM عبر open_file_ios،
-  # بينما open_filex بلا Package.swift فتُبقي CocoaPods حيّة.
   open_file: ^4.0.0
 
   # Device Info
@@ -78,13 +72,13 @@ dependencies:
   # (تجرّ مشغّلَي الصوت والفيديو وwebview)، وpath (تُستورد ببادئة `as p`).
 
   # الحالة والحقن
-  flutter_bloc: ^9.1.1
-  bloc_concurrency: ^0.3.0
+  flutter_bloc: ^9.1.3
+  bloc_concurrency: ^0.3.2
   get_it: ^9.3.0
 
   # الواجهة
   solar_community_icons: ^1.3.0
-  flutter_svg: ^2.5.0
+  flutter_svg: ^2.5.1
   lottie: ^3.8.2
   photo_view: ^0.15.0
   grouped_list: ^6.0.0
@@ -116,7 +110,7 @@ dependencies:
   # مكتبة التصميم الرسميّة المنفصلة عن فلاتر (flutter/packages) — بديل
   # package:flutter/material.dart منذ 4.0.0. ولا Cupertino في المكتبة إطلاقاً.
   # ومنذ 4.1.0 تُعلَن هنا وحدها وتُصدَّر من البرميل: لا تعلنها التطبيقات.
-  material_ui: ^1.11.1
+  material_ui: ^1.13.0
 
 
 
