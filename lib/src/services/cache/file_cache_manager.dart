@@ -98,13 +98,14 @@ class FileCacheManager {
   }
 
   Future<File> _downloadAndSave(String url, {required String fileCache}) async {
+    final String cacheKey = _cacheKey(url);
     // التحقق من الكاش
-    if (_containsKey(url)) {
-      final File file = _getFile(url);
+    if (_containsKey(cacheKey)) {
+      final File file = _getFile(cacheKey);
       if (file.existsSync() && file.lengthSync() > 100) {
         return file;
       } else {
-        _deleteKey(url);
+        _deleteKey(cacheKey);
         if (file.existsSync()) file.deleteSync();
       }
     }
@@ -179,7 +180,7 @@ class FileCacheManager {
       throw Exception('File was not saved successfully');
     }
 
-    _saveFile(url, file);
+    _saveFile(cacheKey, file);
     return file;
   }
 
@@ -259,12 +260,21 @@ class FileCacheManager {
     };
   }
 
+  static const int _maxStorageKeyLength = 255;
+
+  /// يُبقي الروابط القصيرة كما هي لتوافق الكاش القائم، ويختصر الروابط الأطول
+  /// من 255 حرفاً (مثل روابط S3 الموقّعة) بتجزئة 64-بت ثابتة لأن Hive يرفض
+  /// أي مفتاح يتجاوز 255 حرفاً.
+  static String _cacheKey(String url) =>
+      url.length <= _maxStorageKeyLength ? url : 'file_cache:${_stableHash(url)}';
+
   /// حذف ملف من الكاش
   void deleteFileCache(String url) {
-    if (_containsKey(url)) {
-      final File cachedFile = _getFile(url);
+    final String cacheKey = _cacheKey(url);
+    if (_containsKey(cacheKey)) {
+      final File cachedFile = _getFile(cacheKey);
       if (cachedFile.existsSync()) cachedFile.deleteSync();
-      _deleteKey(url);
+      _deleteKey(cacheKey);
     }
   }
 }
