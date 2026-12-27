@@ -1,3 +1,10 @@
+## 6.0.0
+
+* **BREAKING** — سترايب خرج من المكتبة: حُذفت `StripeSDK` و`StripeConfig` و`StripeCardInfo` و`StripeErrorMessages`
+  و`StripeTransactionResult` وتبعية `flutter_stripe`. كانت تُدخل SDK سترايب الأصليّ على كل مستهلك، وهو يسأل PassKit
+  على الخيط الرئيسيّ عند الإقلاع فجمّد تطبيقاً لا يدفع بسترايب. **من يدفع بها** ينسخها إلى
+  `lib/features/payment/core/stripe_sdk/` ويعلن `flutter_stripe` في `pubspec.yaml` (عبر ومنام).
+
 ## 4.8.6
 
 * feat(cards): `CardNumberFormatter` يجمّع رقم البطاقة **بحسب نوعها** بدل أربعٍ أربعٍ للجميع: أمريكان إكسبريس 4-6-5،
